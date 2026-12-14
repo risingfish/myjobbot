@@ -15,9 +15,15 @@ export class HostLimiter {
         this.claim(host);
         const now = this.clock.now();
         const start = Math.max(now, this.nextSlot.get(host) ?? now);
-        this.nextSlot.set(host, start + this.config.min_interval_ms);
+        this.nextSlot.set(host, start + this.intervalFor(host));
         if (start > now) await this.clock.sleep(start - now);
         return task();
+    }
+
+    /** Gives the spacing a host's requests need: its own domain's when one is set, else the shared one. */
+    private intervalFor(host: string): number {
+        const named = Object.entries(this.config.host_min_interval_ms).find(([domain]) => host === domain || host.endsWith(`.${domain}`));
+        return named?.[1] ?? this.config.min_interval_ms;
     }
 
     /** Enforces the per-host per-run request cap, throwing once a host's budget is used up. */

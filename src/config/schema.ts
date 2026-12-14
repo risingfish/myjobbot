@@ -71,6 +71,7 @@ const companySearch = z.object({
 
 const http = z.object({
     min_interval_ms: z.number().int().min(0).default(1000),
+    host_min_interval_ms: z.record(z.string().min(1).toLowerCase(), z.number().int().min(0)).default({ "myworkdayjobs.com": 10_000 }),
     max_requests_per_host_per_run: z.number().int().min(1).default(300),
     max_retries: z.number().int().min(0).default(2),
     max_retry_after_s: z.number().min(0).default(60),
