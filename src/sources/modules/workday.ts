@@ -71,16 +71,24 @@ function workdayLink(url: URL): BoardLink | null {
     return { kind: "workday", board: `workday:${tenant}/${site}`, slug: tenant, postingId, host: url.hostname, site };
 }
 
-/** Yields a jobs site's postings 20 to a page from an offset, each page saying where the next one starts; a preview reads the listing alone, without each posting's details. */
+/** Yields a jobs site's postings 20 to a page from an offset, each page saying where the next one starts. */
 async function* sitePages(site: WorkdaySite, ctx: SourceContext, start: number): AsyncGenerator<SourcePage> {
     for (let offset = start; ; offset += PAGE_SIZE) {
         const listed = await listPage(ctx.http, site, { offset, searchText: "" });
         const jobs: Job[] = [];
-        for (const posting of listed) jobs.push(siteJob(site, ctx.sourceName, ctx.preview === true ? posting : await readPosting(ctx.http, site, posting.postingId)));
+        for (const posting of listed) jobs.push(siteJob(site, ctx.sourceName, await detailed(site, ctx, posting)));
         const next = listed.length < PAGE_SIZE ? null : { offset: offset + PAGE_SIZE };
         yield { jobs, cost: 0, next };
         if (next === null) return;
     }
+}
+
+/** Gives a listed posting with its details, read only when the run needs them: not for a preview, nor for a posting already stored with its description, which keeps its stored location. */
+async function detailed(site: WorkdaySite, ctx: SourceContext, posting: BoardPosting): Promise<BoardPosting> {
+    if (ctx.preview === true) return posting;
+    const known = await ctx.known?.({ ats: "workday", jobId: jobIdFor(site, posting.postingId) });
+    if (known !== undefined && known !== null) return { ...posting, location: known.location ?? posting.location };
+    return readPosting(ctx.http, site, posting.postingId);
 }
 
 /** Lists one page of a site's postings, optionally only those matching a search. */

@@ -17,7 +17,7 @@ import { newTables } from "./helpers/memoryJobViews.js";
 import { MemorySourceStore } from "./helpers/memorySourceStore.js";
 import { memoryStores } from "./helpers/memoryStore.js";
 import { memoryTrace } from "./helpers/trace.js";
-import { numbered, WORKDAY_PARAMS, workdaySite } from "./helpers/workdaySite.js";
+import { numbered, WORKDAY_BASE, WORKDAY_PARAMS, workdaySite } from "./helpers/workdaySite.js";
 
 const HOUR = 3_600_000;
 const SEARCH = { query: "senior backend engineer", remote_only: true };
@@ -92,6 +92,15 @@ test("a source that reaches its job limit before its last page is recorded parti
     const next = phaseContext(await first.sources.list(OWNER_ID), site.http);
     await fetchSources(next.context);
     expect([site.posts.at(5), await recorded(next.sources)]).toEqual([expect.objectContaining({ body: expect.objectContaining({ offset: 100 }) }), [{ name: "Acme", cursor: null, outcome: "ok", reason: null }]]);
+});
+
+test("a run reads the details of only the Workday postings not already stored with a description", async () => {
+    const base = testContext({}, memoryStores(newTables()));
+    const list = [source(1, { module: "workday", name: "Acme", params: WORKDAY_PARAMS })];
+    await fetchSources(phaseContext(list, workdaySite(numbered(2)).http, base).context);
+    const later = workdaySite(numbered(3));
+    await fetchSources(phaseContext(list, later.http, base).context);
+    expect(later.gets).toEqual([`${WORKDAY_BASE}/job/Remote/Engineer_R2`]);
 });
 
 test("after the last page the cursor is cleared, so the next run starts from the first page", async () => {

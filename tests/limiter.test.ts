@@ -31,3 +31,16 @@ test("limiter enforces the per-run request cap per host", async () => {
     await hosts.schedule("a.example", ok);
     await expect(hosts.schedule("a.example", ok)).rejects.toThrow("rate_limit_cap");
 });
+
+test("limiter spaces requests to a slow host and its subdomains by that domain's own interval", async () => {
+    const { clock, limiter: hosts } = limiter();
+    for (const host of ["acme.wd5.myworkdayjobs.com", "acme.wd5.myworkdayjobs.com", "myworkdayjobs.com", "myworkdayjobs.com", "notmyworkdayjobs.com", "notmyworkdayjobs.com"]) await hosts.schedule(host, ok);
+    expect(clock.sleeps).toEqual([10_000, 10_000, 10_000, 1000]);
+});
+
+test("limiter spaces every host under one slow domain as one, so two of its tenants don't follow each other at once", async () => {
+    const { clock, limiter: hosts } = limiter();
+    await hosts.schedule("acme.wd5.myworkdayjobs.com", ok);
+    await hosts.schedule("globex.wd1.myworkdayjobs.com", ok);
+    expect(clock.sleeps).toEqual([10_000]);
+});

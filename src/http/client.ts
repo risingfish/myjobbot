@@ -8,6 +8,7 @@ import { readCapped } from "./readCapped.js";
 const MS_PER_SECOND = 1000;
 const BASE_BACKOFF_MS = 1000;
 const JITTER_MS = 500;
+const TOO_MANY_REQUESTS = 429;
 const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const HTML_TYPES = ["text/html", "application/xhtml+xml"];
@@ -135,11 +136,12 @@ export class HttpClient implements JsonGetter, TextGetter {
         return RETRYABLE_STATUSES.has(status) && attempt < this.deps.config.max_retries;
     }
 
-    /** Computes how long to wait before retrying, honoring Retry-After and capping the backoff. */
+    /** Computes how long to wait before retrying, honoring Retry-After, waiting out a rate limit that names no wait, and capping the backoff. */
     private backoffMs(response: Response, attempt: number): number {
         const capMs = this.deps.config.max_retry_after_s * MS_PER_SECOND;
         const retryAfterSeconds = Number(response.headers.get("retry-after"));
         if (retryAfterSeconds > 0) return Math.min(retryAfterSeconds * MS_PER_SECOND, capMs);
+        if (response.status === TOO_MANY_REQUESTS) return this.deps.config.rate_limited_wait_s * MS_PER_SECOND;
         return Math.min(BASE_BACKOFF_MS * 2 ** attempt + this.deps.random() * JITTER_MS, capMs);
     }
 }

@@ -48,6 +48,12 @@ test("HttpClient honors Retry-After, capped at max_retry_after_s", async () => {
     expect(clock.sleeps).toEqual([7000, 60_000]);
 });
 
+test("HttpClient waits out a 429 that names no wait for rate_limited_wait_s, and backs off as usual for other failures", async () => {
+    const { http, clock } = client([jsonResponse({}, 429), jsonResponse({}, 503), jsonResponse({ ok: true })]);
+    await http.getJson(URL_A);
+    expect(clock.sleeps).toEqual([90_000, 2000]);
+});
+
 test("HttpClient gives up after max_retries", async () => {
     const { http, urls } = client([jsonResponse({}, 503), jsonResponse({}, 503), jsonResponse({}, 503)]);
     await expect(http.getJson(URL_A)).rejects.toThrow("HTTP 503");

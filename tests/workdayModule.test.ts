@@ -49,3 +49,23 @@ test("each Workday job takes its posting's description as Markdown, and an id un
             .digest("hex"),
     );
 });
+
+test("a posting already stored with its description isn't read again: its job comes from the listing with the stored location, and no description, so the stored one stays", async () => {
+    const site = workdaySite(["/job/Remote/SBE_R1", "/job/Remote/SBE_R2"]);
+    const asked: unknown[] = [];
+    const known = async (key: { ats: string; jobId: string }) => (asked.push(key), key.jobId === "acme/Acme_Careers/SBE_R1" ? { location: "Denver, CO" } : null);
+    const read = [];
+    for await (const page of workday.fetch(PARAMS, { http: site.http, sourceName: "Acme", known }, null)) read.push(page);
+    expect([site.gets, asked[0]]).toEqual([[`${BASE}/job/Remote/SBE_R2`], { ats: "workday", jobId: "acme/Acme_Careers/SBE_R1" }]);
+    expect(read[0]?.jobs.map((job) => [job.jobId, job.title, job.location, job.description])).toEqual([
+        ["acme/Acme_Careers/SBE_R1", "Engineer 0", "Denver, CO", null],
+        ["acme/Acme_Careers/SBE_R2", "Engineer at /job/Remote/SBE_R2", "Remote", "Build APIs \\& services."],
+    ]);
+});
+
+test("a known posting stored without a location keeps the listing's", async () => {
+    const site = workdaySite(["/job/Remote/SBE_R1"]);
+    const read = [];
+    for await (const page of workday.fetch(PARAMS, { http: site.http, sourceName: "Acme", known: async () => ({ location: null }) }, null)) read.push(page);
+    expect([site.gets, read[0]?.jobs[0]?.location]).toEqual([[], "Remote"]);
+});

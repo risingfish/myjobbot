@@ -178,7 +178,9 @@ no `var`, `const` where possible, no inferrable type annotations, no unused code
   of Gmail, and shared code (`ingest.ts`) stores the pages; the model only
   scores, through `next_jobs`. Rules across sources (names, duplicates, the JSearch budget) are plain
   functions in `src/web/sourceRules.ts`; a test on save (`testFetch.ts`) stores no jobs. Scraping
-  (kind `web`) isn't a module yet.
+  (kind `web`) isn't a module yet. Every `HttpClient` sends through `nodeFetch`
+  (`src/http/nodeFetch.ts`, Node's `http`/`https`), never the built-in `fetch`: Cloudflare in
+  front of Workday answers the built-in `fetch` with 429 on every request (2026-11-18).
 - Search settings (feature 015: `preferences`, `match_threshold`,
   `title_filter`, `body_filter`, `title_boosts`, `description_boosts`, `exclude_companies`, `jsearch.exclude_publishers`) live in
   `user_settings`, one raw document per user (owner `OWNER_ID = 1`, created by the store), written
