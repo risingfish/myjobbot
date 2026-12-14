@@ -1,4 +1,5 @@
 import { chromium, type APIResponse, type BrowserContext, type Page, type Route, type WebSocketRoute } from "playwright-core";
+import { abortingOnFailure } from "./routeGuard.js";
 
 export interface RoutedRequest {
     url: string;
@@ -49,7 +50,7 @@ export async function connectBrowser(wsUrl: string): Promise<BrowserPort> {
 /** Wraps one browser context, sending every request it makes through the caller's decision. */
 function playwrightSession(context: BrowserContext): BrowserSession {
     return {
-        route: async (decide) => void (await context.route("**/*", (route) => routed(route, decide))),
+        route: async (decide) => void (await context.route("**/*", abortingOnFailure((route) => routed(route, decide)))),
         routeWebSockets: (decide) => context.routeWebSocket(/.*/, (socket) => socketRouted(socket, decide)),
         open: async () => playwrightTab(await context.newPage()),
         probe: (url, timeoutMs) => context.request.get(url, { timeout: timeoutMs, maxRedirects: 0 }).then(() => true, () => false),
