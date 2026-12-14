@@ -5,6 +5,7 @@ export const WORKDAY_BASE = "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/Ac
 
 export function workdaySite(paths: string[], html = "<p>Build APIs &amp; services.</p>") {
     const posts: unknown[] = [];
+    const gets: string[] = [];
     const listed = paths.map((path, index) => ({ title: `Engineer ${index}`, path, location: "Remote" }));
     const http = {
         postJson: async (url: string, body: unknown) => {
@@ -12,9 +13,12 @@ export function workdaySite(paths: string[], html = "<p>Build APIs &amp; service
             const { offset, limit } = body as { offset: number; limit: number };
             return workdaySearch(listed.slice(offset, offset + limit));
         },
-        getJson: async (url: string) => workdayDetail(`Engineer at ${url.slice(WORKDAY_BASE.length)}`, html),
+        getJson: async (url: string) => {
+            gets.push(url);
+            return workdayDetail(`Engineer at ${url.slice(WORKDAY_BASE.length)}`, html);
+        },
     };
-    return { http, posts };
+    return { http, posts, gets };
 }
 
 export function numbered(count: number) {

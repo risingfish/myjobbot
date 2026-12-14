@@ -82,7 +82,7 @@ fixtures in `tests/fixtures/`.
     fullstack/programmer; exclude intern/internship/manager/director/sales/recruiter/recruiting/recruitment.
     Every term must contain at least one letter or digit; company names must be unique.
   - `agent`: `{max_steps: 600, max_wall_clock_min: 120, max_consecutive_tool_errors: 3, context_chars: 160000}`.
-  - `http`: `{min_interval_ms: 1000, max_requests_per_host_per_run: 300, max_retries: 2, max_retry_after_s: 60, timeout_s: 30}`.
+  - `http`: `{min_interval_ms: 1000, host_min_interval_ms: {"myworkdayjobs.com": 10000}, max_requests_per_host_per_run: 300, max_retries: 2, max_retry_after_s: 60, rate_limited_wait_s: 90, timeout_s: 30}`. A domain in `host_min_interval_ms` spaces its own and its subdomains' requests by its interval (Workday blocks an address for about a minute after a burst of about three requests, 2026-12-14).
 - **Environment**: `LLM_BASE_URL` (currently `http://llm.home.arpa:8081/v1`), `LLM_MODEL` (currently `qwen3-coder-30b`), `LLM_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
   `SMTP_PASS`, `DIGEST_TO`, `DIGEST_FROM`.
 
@@ -215,8 +215,9 @@ never call `fetch` directly.
   time, retries awaited), and the limiter enforces at least `min_interval_ms` (1000 ms) between request starts to the same host.
 - **Per-run cap:** `max_requests_per_host_per_run` (300). Past the cap, requests fail fast
   with a `rate_limit_cap` error that the agent sees, so a looping agent cannot hammer an API.
-- **429 / 502 / 503 / 504:** honor `Retry-After` (capped at `max_retry_after_s`), otherwise exponential
-  backoff with jitter; up to `max_retries` (2), then return an error.
+- **429 / 502 / 503 / 504:** honor `Retry-After` (capped at `max_retry_after_s`); a 429 without it
+  waits `rate_limited_wait_s` (90; Workday's names no wait and lasts one to two minutes); otherwise
+  exponential backoff with jitter; up to `max_retries` (2), then return an error.
 - **Timeouts:** `timeout_s` (30) per request.
 - **Per-run memoization** in `fetch_jobs` (see Tools) means a board is fetched successfully
   at most once per run, whatever the agent does. A failed fetch is not cached, so a later call

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { JsonGetter, JsonPoster } from "../http/client.js";
+import type { JobKey } from "../db/store.js";
 import type { DescriptionFormat, Job } from "../jobs/job.js";
 
 export type SourceHttp = JsonGetter & JsonPoster;
@@ -11,6 +12,11 @@ export interface SourceContext<A = unknown> {
     sourceName: string;
     access?: A;
     preview?: boolean;
+    known?: (key: JobKey) => Promise<KnownPosting | null>;
+}
+
+export interface KnownPosting {
+    location: string | null;
 }
 
 export interface BoardLink {

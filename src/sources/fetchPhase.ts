@@ -6,6 +6,7 @@ import { requestsThisMonth } from "../tools/searchBudget.js";
 import { failureReason } from "./failure.js";
 import { fetchOrder, fetchPlan, type FetchFacts, type SkipReason } from "./fetchPlan.js";
 import { ingest } from "./ingest.js";
+import { knownPostings } from "./knownPostings.js";
 import type { Cursor, SourceModule } from "./module.js";
 import { hookFor, type HookContext, type RunHook } from "./runHooks.js";
 import { recordCost } from "./cost.js";
@@ -99,7 +100,7 @@ async function readPages(context: PagesContext, saved: SavedSource, planned: Pla
     const limit = planned.module.limits.maxJobsPerRun;
     const access = planned.hook === null ? undefined : await planned.hook.access(context, saved);
     Object.assign(read, { access });
-    for await (const page of planned.module.fetch(planned.params, { http: context.sources, sourceName: saved.name, access }, planned.cursor)) {
+    for await (const page of planned.module.fetch(planned.params, { http: context.sources, sourceName: saved.name, access, known: knownPostings(context.store) }, planned.cursor)) {
         await recordCost(context.apiCalls, planned.module, page, { source: saved.name, at: planned.seen });
         const ingested = await ingest(context, batch, page);
         read.stored.push(...ingested.stored);
