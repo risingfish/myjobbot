@@ -62,3 +62,10 @@ test("a posting already stored with its description isn't read again: its job co
         ["acme/Acme_Careers/SBE_R2", "Engineer at /job/Remote/SBE_R2", "Remote", "Build APIs \\& services."],
     ]);
 });
+
+test("a known posting stored without a location keeps the listing's", async () => {
+    const site = workdaySite(["/job/Remote/SBE_R1"]);
+    const read = [];
+    for await (const page of workday.fetch(PARAMS, { http: site.http, sourceName: "Acme", known: async () => ({ location: null }) }, null)) read.push(page);
+    expect([site.gets, read[0]?.jobs[0]?.location]).toEqual([[], "Remote"]);
+});

@@ -87,7 +87,7 @@ async function* sitePages(site: WorkdaySite, ctx: SourceContext, start: number):
 async function detailed(site: WorkdaySite, ctx: SourceContext, posting: BoardPosting): Promise<BoardPosting> {
     if (ctx.preview === true) return posting;
     const known = await ctx.known?.({ ats: "workday", jobId: jobIdFor(site, posting.postingId) });
-    if (known !== undefined && known !== null) return { ...posting, location: known.location };
+    if (known !== undefined && known !== null) return { ...posting, location: known.location ?? posting.location };
     return readPosting(ctx.http, site, posting.postingId);
 }
 

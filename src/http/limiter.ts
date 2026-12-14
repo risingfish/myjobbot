@@ -14,16 +14,17 @@ export class HostLimiter {
     async schedule<T>(host: string, task: () => Promise<T>): Promise<T> {
         this.claim(host);
         const now = this.clock.now();
-        const start = Math.max(now, this.nextSlot.get(host) ?? now);
-        this.nextSlot.set(host, start + this.intervalFor(host));
+        const { slot, interval } = this.spacing(host);
+        const start = Math.max(now, this.nextSlot.get(slot) ?? now);
+        this.nextSlot.set(slot, start + interval);
         if (start > now) await this.clock.sleep(start - now);
         return task();
     }
 
-    /** Gives the spacing a host's requests need: its own domain's when one is set, else the shared one. */
-    private intervalFor(host: string): number {
+    /** Gives what a host's requests are spaced against, and by how much: its slow domain, shared by all its hosts, when one is set, else the host itself by the shared interval. */
+    private spacing(host: string): { slot: string; interval: number } {
         const named = Object.entries(this.config.host_min_interval_ms).find(([domain]) => host === domain || host.endsWith(`.${domain}`));
-        return named?.[1] ?? this.config.min_interval_ms;
+        return named === undefined ? { slot: host, interval: this.config.min_interval_ms } : { slot: named[0], interval: named[1] };
     }
 
     /** Enforces the per-host per-run request cap, throwing once a host's budget is used up. */
