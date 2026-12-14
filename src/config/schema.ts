@@ -75,6 +75,7 @@ const http = z.object({
     max_requests_per_host_per_run: z.number().int().min(1).default(300),
     max_retries: z.number().int().min(0).default(2),
     max_retry_after_s: z.number().min(0).default(60),
+    rate_limited_wait_s: z.number().min(0).default(90),
     timeout_s: z.number().min(1).default(30),
 });
 
