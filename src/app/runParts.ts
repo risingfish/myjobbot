@@ -6,6 +6,7 @@ import type { AppConfig } from "../config/load.js";
 import type { SharedStores } from "../db/store.js";
 import { systemClock } from "../http/clock.js";
 import { HttpClient, type JsonGetter, type JsonPoster } from "../http/client.js";
+import { nodeFetch } from "../http/nodeFetch.js";
 import type { RunLogs } from "./runLogs.js";
 
 export interface RunClients {
@@ -16,7 +17,7 @@ export interface RunClients {
 
 /** Creates the run's HTTP clients, one following redirects and one for job boards that doesn't, with the address lookup they're checked against. */
 export function runClients(config: AppConfig, seams: { lookup?: HostLookup }): RunClients {
-    const client = new HttpClient({ config: config.settings.http, clock: systemClock, fetchFn: globalThis.fetch, random: Math.random });
+    const client = new HttpClient({ config: config.settings.http, clock: systemClock, fetchFn: nodeFetch, random: Math.random });
     return { client, boards: client.withoutRedirects(), lookup: seams.lookup ?? systemLookup };
 }
 

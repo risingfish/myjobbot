@@ -122,7 +122,7 @@ test("before the agent, each company source's company gets its board as careers 
     const tables = newTables();
     const stores = storesWithSettings(ONE_COMPANY, tables);
     const chat = scriptedChat([toolCallsReply(["finish", { summary: "done" }])]).chat;
-    await runOneUser({ ...TEST_ENV, MYJOBBOT_DATA_DIR: makeDataDir(ONE_COMPANY) }, { chat, lookup: publicDns(), openStores: async () => stores }, 1);
+    await runOneUser({ ...TEST_ENV, MYJOBBOT_DATA_DIR: makeDataDir(ONE_COMPANY) }, { chat, http: fakeBoard(greenhouseBoard([])), lookup: publicDns(), openStores: async () => stores }, 1);
     const stripe = tables.companies.find((row) => row.company_key === "stripe");
     expect([stripe?.careers_url, stripe?.careers_source]).toEqual(["https://job-boards.greenhouse.io/stripe", "board"]);
     expect((await stores.sources.list()).map((source) => [source.name, source.companyId])).toEqual([
